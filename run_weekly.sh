@@ -12,8 +12,8 @@ sh scripts/prune_old.sh
 WEEK=$(date -u +%Y-W%V)
 BRANCH="weekly-summary-${WEEK}"
 
-# Checkout new branch
-git checkout -b $BRANCH
+# Checkout or reset weekly branch
+git checkout -B "$BRANCH"
 
 SINCE=$(date -u -d '7 days ago' +%Y-%m-%d 2>/dev/null || date -u -v-7d +%Y-%m-%d 2>/dev/null || echo "")
 # Simple count if SINCE fails
@@ -22,9 +22,10 @@ if [ -z "$SINCE" ]; then
     ALGO_COUNT=$(ls algos/ 2>/dev/null | wc -l)
     LOG_COUNT=$(ls devlog/ 2>/dev/null | wc -l)
 else
-    TIL_COUNT=$(ls til/ 2>/dev/null | grep -c "^${SINCE:0:7}" || echo 0)
-    ALGO_COUNT=$(ls algos/ 2>/dev/null | grep -c "^${SINCE:0:7}" || echo 0)
-    LOG_COUNT=$(ls devlog/ 2>/dev/null | grep -c "^${SINCE:0:7}" || echo 0)
+    MONTH_PREFIX=$(printf '%s' "$SINCE" | cut -c1-7)
+    TIL_COUNT=$(ls til/ 2>/dev/null | grep -c "^${MONTH_PREFIX}" || echo 0)
+    ALGO_COUNT=$(ls algos/ 2>/dev/null | grep -c "^${MONTH_PREFIX}" || echo 0)
+    LOG_COUNT=$(ls devlog/ 2>/dev/null | grep -c "^${MONTH_PREFIX}" || echo 0)
 fi
 
 mkdir -p summaries
@@ -64,8 +65,7 @@ else
     --title "Weekly summary ${WEEK}" \
     --body "Auto-generated weekly activity summary. Covers TIL entries, algorithm snippets, and dev log updates from the past 7 days." \
     --base main \
-    --head "$BRANCH" \
-    --label "automated"
+    --head "$BRANCH" || true
 
   # Merge the PR
   PR=$(gh pr list --head "$BRANCH" --json number --jq '.[0].number')
